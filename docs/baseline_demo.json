@@ -1,0 +1,11 @@
+{
+  "mode": "synthetic demo",
+  "method": "Python standard library historical mean, NOT Spark MLlib",
+  "trips": 78277,
+  "stations": 12,
+  "cutoff": "2024-01-29",
+  "train_rows": 15552,
+  "test_rows": 4032,
+  "mae": 1.9162097953216375,
+  "rmse": 2.4347012827948333
+}

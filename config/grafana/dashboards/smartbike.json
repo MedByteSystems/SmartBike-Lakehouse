@@ -1,0 +1,185 @@
+{
+  "uid": "smartbike",
+  "title": "SmartBike | Monitoring",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Pipeline disponible",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "smartbike-prom"
+      },
+      "targets": [
+        {
+          "expr": "smartbike_pipeline_ready",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 8
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Collecteur op\u00e9rationnel",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "smartbike-prom"
+      },
+      "targets": [
+        {
+          "expr": "smartbike_collector_ok",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 8,
+        "h": 8
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Stations \u00e0 risque",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "smartbike-prom"
+      },
+      "targets": [
+        {
+          "expr": "smartbike_at_risk",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 8
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "\u00c9v\u00e9nements Bronze",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "smartbike-prom"
+      },
+      "targets": [
+        {
+          "expr": "smartbike_bronze_total",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 8,
+        "h": 8
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Accept\u00e9s / rejet\u00e9s",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "smartbike-prom"
+      },
+      "targets": [
+        {
+          "expr": "smartbike_accepted",
+          "refId": "A"
+        },
+        {
+          "expr": "smartbike_rejected",
+          "refId": "B"
+        }
+      ],
+      "gridPos": {
+        "x": 8,
+        "y": 8,
+        "w": 8,
+        "h": 8
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Dur\u00e9e du micro-lot (s)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "smartbike-prom"
+      },
+      "targets": [
+        {
+          "expr": "smartbike_duration_seconds",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 16,
+        "y": 8,
+        "w": 8,
+        "h": 8
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "\u00c2ge de la derni\u00e8re publication (s)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "smartbike-prom"
+      },
+      "targets": [
+        {
+          "expr": "smartbike_last_success_age_seconds",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 8,
+        "h": 8
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Couverture ML",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "smartbike-prom"
+      },
+      "targets": [
+        {
+          "expr": "smartbike_ml_covered",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 8,
+        "y": 16,
+        "w": 8,
+        "h": 8
+      }
+    }
+  ]
+}

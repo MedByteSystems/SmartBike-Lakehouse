@@ -1,0 +1,104 @@
+x-app: &app
+  build: .
+  image: smartbike-local:1.0
+  user: "0:0"
+  entrypoint: ["/bin/bash", "-c"]
+  environment: &env
+    SMARTBIKE_MODE: ${SMARTBIKE_MODE:-demo}
+    MAX_STATIONS: ${MAX_STATIONS:-60}
+    POLL_SECONDS: ${POLL_SECONDS:-30}
+    MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Run python init_demo.py first}
+    MLFLOW_TRACKING_URI: http://mlflow:5000
+    AIRFLOW_HOME: /app/runtime/airflow
+    AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+    AIRFLOW__CORE__DAGS_FOLDER: /app/dags
+    AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+    AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_SECRET_KEY:?Run python init_demo.py first}
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'false'
+    AIRFLOW__CORE__PARALLELISM: '1'
+    AIRFLOW_PASSWORD: ${AIRFLOW_PASSWORD:?Run python init_demo.py first}
+    PYTHONPATH: /app/src
+    PYSPARK_SUBMIT_ARGS: "--driver-memory 1g pyspark-shell"
+  volumes:
+    - ./src:/app/src:ro
+    - ./dags:/app/dags:ro
+    - ./data:/app/data
+    - ./runtime:/app/runtime
+    - spark-jars:/home/airflow/.ivy2
+  restart: unless-stopped
+services:
+  zookeeper:
+    image: quay.io/debezium/zookeeper:2.7
+    volumes: ["zk-data:/zookeeper/data", "zk-txns:/zookeeper/txns"]
+  kafka:
+    image: quay.io/debezium/kafka:2.7
+    depends_on: [zookeeper]
+    environment:
+      ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_LOG_RETENTION_HOURS: 168
+    volumes: ["kafka-data:/kafka/data"]
+  mysql:
+    image: quay.io/debezium/example-mysql:2.7
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Run python init_demo.py first}
+      MYSQL_ROOT_HOST: "%"
+    volumes: ["mysql-data:/var/lib/mysql"]
+  connect:
+    image: quay.io/debezium/connect:2.7
+    depends_on: [kafka, mysql]
+    environment:
+      BOOTSTRAP_SERVERS: kafka:9092
+      GROUP_ID: 1
+      CONFIG_STORAGE_TOPIC: smartbike_connect_configs
+      OFFSET_STORAGE_TOPIC: smartbike_connect_offsets
+      STATUS_STORAGE_TOPIC: smartbike_connect_statuses
+      CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      STATUS_STORAGE_REPLICATION_FACTOR: 1
+    ports: ["127.0.0.1:8083:8083"]
+  collector:
+    <<: *app
+    depends_on: [connect, mysql]
+    command: ["python /app/src/collector.py"]
+  mlflow:
+    <<: *app
+    command: ["mkdir -p /app/runtime/mlflow/artifacts && mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:////app/runtime/mlflow/tracking.db --serve-artifacts --artifacts-destination /app/runtime/mlflow/artifacts"]
+    ports: ["127.0.0.1:5000:5000"]
+  airflow:
+    <<: *app
+    depends_on: [mlflow, collector]
+    command: ["export AIRFLOW__CORE__TEST_CONNECTION=Disabled; airflow db migrate && (airflow users create --username admin --password \"$$AIRFLOW_PASSWORD\" --firstname Smart --lastname Bike --role Admin --email admin@example.invalid || true) && { airflow scheduler & exec airflow webserver --port 8080; }"]
+    ports: ["127.0.0.1:8080:8080"]
+  stream:
+    <<: *app
+    depends_on: [collector, mlflow]
+    command: ["python /app/src/stream.py"]
+  dashboard:
+    <<: *app
+    command: ["streamlit run /app/src/dashboard.py --server.address=0.0.0.0 --server.port=8501 --server.headless=true --browser.gatherUsageStats=false"]
+    ports: ["127.0.0.1:8501:8501"]
+  metrics:
+    <<: *app
+    command: ["python /app/src/metrics.py"]
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    volumes: ["./config/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    depends_on: [metrics]
+  grafana:
+    image: grafana/grafana:11.4.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Run python init_demo.py first}
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+    volumes:
+      - ./config/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./config/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [prometheus]
+volumes:
+  mysql-data:
+  kafka-data:
+  zk-data:
+  zk-txns:
+  spark-jars:
