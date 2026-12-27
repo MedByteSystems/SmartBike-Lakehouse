@@ -16,7 +16,7 @@ Le générateur produit 78 277 trajets fictifs sur douze stations. La moyenne hi
 
 ## Observer une recommandation
 
-1. Suivre les [commandes Docker](README.md#run-the-local-integration-demo). Le script de préparation crée des mots de passe locaux distincts et préserve tout fichier .env existant.
+1. Suivre les [commandes Docker](README.md#démonstration-avec-docker). Le script de préparation crée des mots de passe locaux distincts et préserve tout fichier .env existant.
 2. Dans Airflow, lancer une seule fois le DAG smartbike_end_to_end sur une installation neuve. Il prépare les données, entraîne le modèle et attend une décision récente.
 3. Dans Streamlit, comparer le stock actuel et le stock prévu. Vérifier que la quantité proposée respecte les places disponibles et la réserve de la station de départ.
 4. Désactiver le scénario avec `docker compose exec collector python /app/src/scenario.py off`. Attendre la collecte suivante, puis comparer les recommandations. Remplacer `off` par `on` pour revenir au scénario initial.
